@@ -283,3 +283,47 @@ def textcard(fig, x, y, w, head=None, body=None, color=BLUE, size=20, body_color
 
 def fit_height(fig, bottom, pad=16):
     fig.H = int(math.ceil(bottom + pad))
+
+
+def tree(f, x0, x1, x2, top, gap, first, second, right=None, rx=630, size=20, line=GREY):
+    """Two-stage probability tree. first = [(name, p, colour)]; second = [[(name, p, colour), ...] per first branch].
+    Leaves are spaced gap apart from y = top; right = optional text for each leaf, right-aligned at rx.
+    Returns the y of the last leaf."""
+    leaves = []
+    i = 0
+    for k, (n1, p1, c1) in enumerate(first):
+        ys = [top + (i + j) * gap for j in range(len(second[k]))]
+        i += len(second[k])
+        leaves.append(ys)
+    ymid = (leaves[0][0] + leaves[-1][-1]) / 2
+    f.dot(x0, ymid, NAVY, 7, mark=False)
+
+    def branch(xa, ya, xb, yb, p, col):
+        f.line(xa, ya, xb, yb, line, 2.5)
+        mx, my = (xa + xb) / 2, (ya + yb) / 2
+        up = yb < ya
+        f.text(mx - (8 if up else -8) * 0, my - 12 if up else my + 28, p, size, col)
+
+    k_leaf = 0
+    for k, (n1, p1, c1) in enumerate(first):
+        y1 = sum(leaves[k]) / len(leaves[k])
+        branch(x0 + 6, ymid, x1 - 8, y1, p1, c1)
+        w1 = f.text(x1, y1 + 7, n1, size, c1, "start")
+        for j, (n2, p2, c2) in enumerate(second[k]):
+            y2 = leaves[k][j]
+            branch(x1 + w1 + 8, y1, x2 - 8, y2, p2, c2)
+            f.text(x2, y2 + 7, n2, size, c2, "start")
+            if right:
+                r = right[k_leaf]
+                if isinstance(r, tuple):
+                    f.text(rx, y2 + 7, r[0], size, r[1], "end")
+                else:
+                    f.text(rx, y2 + 7, r, size, NAVY, "end")
+            k_leaf += 1
+    return leaves[-1][-1]
+
+
+def venn(f, cx1, cx2, cy, r, c1=BLUE, c2=ORANGE, fill=True):
+    for cx, c in ((cx1, c1), (cx2, c2)):
+        f.add('<circle cx="%.1f" cy="%.1f" r="%s" fill="%s" fill-opacity="%s" stroke="%s" stroke-width="3"/>'
+              % (cx, cy, r, LIGHT[c] if fill else "none", 0.6 if fill else 0, c))
